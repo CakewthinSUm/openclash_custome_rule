@@ -1,0 +1,486 @@
+# ============================================================
+#  OpenClash 分流覆写模块 ([YAML])
+#  参考项目：stash_overwrite_tsopt（已去除专有组网规则） & Aethersailor/Custom_OpenClash_Rules
+#  前置条件：OpenClash v0.47.081+，启用 Smart 内核（6 个地区组、其他地区、自动选择使用 type: smart）
+#  35 个策略组；应用分流使用 GEOSITE（v2fly domain-list-community），仅 APNs 与 Steam CDN 为远程规则集
+#  DNS：国内域名走阿里/DNSPod 加密 DoH+DoT 直连，海外域名走 Google DoH（Cloudflare 为 fallback）经代理出口，
+#       fake-ip（198.18.0.0/15），respect-rules: true，不使用明文引导 DNS，并拦截非局域网的 53/853
+#  STUN：默认启用 OR,((DST-PORT,3478),(GEOSITE,category-stun)),DIRECT（全量直连）；如需防止 WebRTC 暴露真实 IP，可手动注释该条规则
+# ============================================================
+
+[YAML]
+geodata-mode: true
+log-level: info
+
+dns:
+  enable: true
+  listen: 0.0.0.0:7874
+  enhanced-mode: fake-ip
+  # 与基础机场订阅保持一致的 fake-ip 网段
+  fake-ip-range: 198.18.0.0/15
+  # DNS 查询跟随分流规则（Mihomo 等价于 Stash 的 follow-rule: true）：
+  # 海外 DoH 经 DNS出口 组代理出站，国内 DoH 直连，需配合 rules 顶部的 DNS 出口/直连规则
+  respect-rules: true
+  # 分域 DNS：国内域名直连国内加密 DoH/DoT，海外及未归类域名经 DNS出口 代理出站
+  # 全部使用 IP 端点，不使用明文 bootstrap 解析 DoH/DoT 域名
+  # 默认上游（海外及未归类）：Google 为主，Cloudflare 为 fallback，均经 rules 中的 DNS出口 组代理
+  # 主用 Google 的理由：它会向支持 ECS 的权威服务器发送客户端子网（即代理节点出口的 /24），
+  # CDN 因此能给出贴近节点的边缘，比只按解析器位置推断更准。代价是节点网段会告知权威服务器。
+  # Cloudflare 不发 ECS（官方 FAQ），隐私更好，留作 fallback。
+  nameserver:
+    - https://8.8.8.8/dns-query
+  fallback:
+    - https://1.1.1.1/dns-query
+  # geoip 关掉：只要 Google 给出了非 bogon 的地址就采纳，不做国家判断
+  fallback-filter:
+    geoip: false
+    ipcidr:
+      - 240.0.0.0/4
+  # 国内域名：直连国内加密上游，保证拿到大陆 CDN IP、GEOIP,CN 正常直连
+  nameserver-policy:
+    'geosite:cn': &cn_dns
+      - https://223.5.5.5/dns-query
+      - https://1.12.12.12/dns-query
+      - tls://223.5.5.5:853
+      - tls://1.12.12.12:853
+    # fake-ip-filter 中需要真实 IP 的海外域名：指回国内 DNS，避免解析依赖代理
+    'geosite:category-ntp': *cn_dns
+    'geosite:category-stun': *cn_dns
+    'swscan.apple.com': *cn_dns
+    'mesu.apple.com': *cn_dns
+    'captive.apple.com': *cn_dns
+    '+.msftconnecttest.com': *cn_dns
+    '+.msftncsi.com': *cn_dns
+    'api.joox.com': *cn_dns
+    'api-jooxtt.sanook.com': *cn_dns
+    'speedtest.cros.wr.pvp.net': *cn_dns
+    '+.wargaming.net': *cn_dns
+    # 局域网/内网域名交给系统 DNS（dnsmasq / 本地系统解析）
+    'geosite:private': system
+    '+.lan': system
+    '+.local': system
+    '+.localdomain': system
+    '+.home.arpa': system
+  # 机场节点域名：直连国内加密上游解析，防止开启 respect-rules 后出现解析死锁
+  proxy-server-nameserver: *cn_dns
+  # 以下域名返回真实 IP（沿用基础订阅并精简）
+  fake-ip-filter:
+    # 内网 / 本地
+    - 'geosite:private'
+    - '*.lan'
+    - '*.local'
+    - '*.localdomain'
+    - '*.home.arpa'
+    # 时间同步 / STUN：geosite 覆盖已知域名，通配符兜底小众域名
+    - 'geosite:category-ntp'
+    - 'geosite:category-stun'
+    - 'time.*.com'
+    - 'ntp.*.com'
+    - '+.pool.ntp.org'
+    - 'stun.*.*'
+    - 'stun.*.*.*'
+    - '+.stun.*.*'
+    - '+.stun.*.*.*'
+    # Apple 更新 / Captive Portal
+    - 'swscan.apple.com'
+    - 'mesu.apple.com'
+    - 'captive.apple.com'
+    # 微软连通性检测
+    - '*.msftconnecttest.com'
+    - '*.msftncsi.com'
+    # 国内音乐
+    - 'music.163.com'
+    - '*.music.163.com'
+    - '*.126.net'
+    - 'musicapi.taihe.com'
+    - 'music.taihe.com'
+    - 'songsearch.kugou.com'
+    - 'trackercdn.kugou.com'
+    - '*.kuwo.cn'
+    - 'api-jooxtt.sanook.com'
+    - 'api.joox.com'
+    - 'y.qq.com'
+    - '*.y.qq.com'
+    - '*.qqmusic.qq.com'
+    - '*.music.tc.qq.com'
+    - 'aqqmusic.tc.qq.com'
+    - 'amobile.music.tc.qq.com'
+    - 'localhost.ptlogin2.qq.com'
+    - '*.music.migu.cn'
+    - 'music.migu.cn'
+    # 网易 UU 加速器 / UU 远程（P2P 打洞需要真实 IP）
+    - '+.uu.163.com'
+    - '+.uuyc.163.com'
+    # 游戏平台 / 主机联机
+    - '+.wotgame.cn'
+    - '+.wggames.cn'
+    - '+.wowsgame.cn'
+    - '+.wargaming.net'
+    - '*.*.*.srv.nintendo.net'
+    - '+.stun.playstation.net'
+    - 'xbox.*.*.microsoft.com'
+    - '*.*.xboxlive.com'
+    - '*.ipv6.microsoft.com'
+    - 'teredo.*.*'
+    - 'teredo.*.*.*'
+    - 'speedtest.cros.wr.pvp.net'
+    # 国内直播
+    - 'www.douyu.com'
+    - 'activityapi.huya.com'
+    - 'activityapi.huya.com.w.cdngslb.com'
+    - 'www.bilibili.com'
+    - 'api.bilibili.com'
+    - 'a.w.bilicdn1.com'
+
+rule-providers:
+  # 说明：Mihomo 内核不支持 classical 规则集中的 USER-AGENT 规则，故不引入 Shadowrocket Apple.list，
+  # Apple 域名分流统一由下方规则中的 GEOSITE,apple,苹果服务 承担。
+  # APNs 推送：dler-io 维护的上游规则集，随 Apple 官方 IP 段更新
+  rp-APNs:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/dler-io/Rules/main/Clash/Provider/Apple%20Push.yaml
+    path: ./rule_provider/rp-APNs.yaml
+    interval: 86400
+  # Steam 下载 CDN 直连（Aethersailor/Custom_OpenClash_Rules 上游维护），须优先于 steam 规则
+  rp-SteamCDN:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/Aethersailor/Custom_OpenClash_Rules/refs/heads/main/rule/Steam_CDN.list
+    path: ./rule_provider/rp-SteamCDN.list
+    interval: 86400
+
+proxy-groups:
+  - name: 香港节点
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Hong_Kong.png
+    type: smart
+    uselightgbm: true
+    collectdata: false
+    strategy: sticky-sessions
+    include-all: true
+    filter: '(?i)🇭🇰|Hong Kong|HongKong|香港|\bHK'
+  - name: 台湾节点
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Taiwan.png
+    type: smart
+    uselightgbm: true
+    collectdata: false
+    strategy: sticky-sessions
+    include-all: true
+    filter: '(?i)🇹🇼|Taiwan|Taipei|台湾|\bTW'
+  - name: 新加坡节点
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Singapore.png
+    type: smart
+    uselightgbm: true
+    collectdata: false
+    strategy: sticky-sessions
+    include-all: true
+    filter: '(?i)🇸🇬|Singapore|新加坡|\bSG'
+  - name: 日本节点
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Japan.png
+    type: smart
+    uselightgbm: true
+    collectdata: false
+    strategy: sticky-sessions
+    include-all: true
+    filter: '(?i)🇯🇵|Japan|日本|\bJP'
+  - name: 美国节点
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/United_States.png
+    type: smart
+    uselightgbm: true
+    collectdata: false
+    strategy: sticky-sessions
+    include-all: true
+    filter: '(?i)🇺🇸|United States|美国|\bUS'
+  - name: 韩国节点
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Korea.png
+    type: smart
+    uselightgbm: true
+    collectdata: false
+    strategy: sticky-sessions
+    include-all: true
+    filter: '(?i)🇰🇷|Korea|韩国|\bKR'
+  # 收录未被地区组匹配的节点，并排除机场信息节点
+  - name: 其他地区
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Global.png
+    type: smart
+    uselightgbm: true
+    collectdata: false
+    strategy: sticky-sessions
+    include-all: true
+    exclude-filter: '(?i)🇭🇰|Hong Kong|HongKong|香港|\bHK|🇹🇼|Taiwan|Taipei|台湾|\bTW|🇸🇬|Singapore|新加坡|\bSG|🇯🇵|Japan|日本|\bJP|🇺🇸|United States|美国|\bUS|🇰🇷|Korea|韩国|\bKR|剩余|流量|到期|过期|套餐|重置|官网|客服|订阅|Traffic|Expire'
+  - name: 自动选择
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Auto.png
+    type: smart
+    uselightgbm: true
+    collectdata: false
+    strategy: sticky-sessions
+    include-all: true
+    exclude-filter: '(?i)剩余|流量|到期|过期|套餐|重置|官网|客服|订阅|Traffic|Expire'
+  - name: 手动选择
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Fries.png
+    type: select
+    proxies:
+      - 香港节点
+      - 美国节点
+      - 新加坡节点
+      - 日本节点
+      - 台湾节点
+      - 韩国节点
+      - 其他地区
+      - 自动选择
+      - DIRECT
+  # DNS 出口：海外 DNS 查询经此组代理出站。成员只包含机场节点组，
+  # 不含 DIRECT，也不含可到达 DIRECT 的「手动选择」，从结构上避免 DNS 直连泄漏。
+  - name: DNS出口
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Cloudflare.png
+    type: select
+    proxies:
+      - 自动选择
+      - 香港节点
+      - 美国节点
+      - 新加坡节点
+      - 日本节点
+      - 台湾节点
+      - 其他地区
+  - name: 即时通讯
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Telegram.png
+    type: select
+    proxies: &common
+      - 手动选择
+      - 香港节点
+      - 美国节点
+      - 新加坡节点
+      - 日本节点
+      - 台湾节点
+      - 自动选择
+      - DIRECT
+  - name: 社交媒体
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Twitter.png
+    type: select
+    proxies: *common
+  - name: GitHub
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/GitHub.png
+    type: select
+    proxies: *common
+  - name: AI服务
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/ChatGPT.png
+    type: select
+    proxies:
+      - 新加坡节点
+      - 手动选择
+      - 香港节点
+      - 美国节点
+      - 日本节点
+      - 台湾节点
+      - 自动选择
+      - DIRECT
+  - name: TikTok
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TikTok.png
+    type: select
+    proxies: *common
+  - name: AppleTV+
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png
+    type: select
+    proxies: *common
+  - name: YouTube
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/YouTube.png
+    type: select
+    proxies: *common
+  - name: Netflix
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Netflix.png
+    type: select
+    proxies: *common
+  - name: DisneyPlus
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Disney.png
+    type: select
+    proxies: *common
+  - name: HBO
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/HBO.png
+    type: select
+    proxies: *common
+  - name: PrimeVideo
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Netflix.png
+    type: select
+    proxies: *common
+  - name: Emby
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Emby.png
+    type: select
+    proxies: *common
+  - name: Spotify
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Spotify.png
+    type: select
+    proxies: *common
+  - name: Bahamut
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Bahamut.png
+    type: select
+    proxies:
+      - 台湾节点
+      - 手动选择
+      - 香港节点
+      - 美国节点
+      - 新加坡节点
+      - 日本节点
+      - 自动选择
+      - DIRECT
+  - name: 国外媒体
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/ForeignMedia.png
+    type: select
+    proxies: *common
+  - name: 国外电商
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Amazon.png
+    type: select
+    proxies: *common
+  - name: PayPal
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/PayPal.png
+    type: select
+    proxies: *common
+  - name: 谷歌服务
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Google.png
+    type: select
+    proxies: *common
+  - name: 苹果服务
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png
+    type: select
+    proxies:
+      - DIRECT
+      - 手动选择
+      - 香港节点
+      - 美国节点
+      - 新加坡节点
+      - 日本节点
+      - 台湾节点
+      - 自动选择
+  - name: 微软服务
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Microsoft.png
+    type: select
+    proxies: *common
+  - name: 游戏平台
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Game.png
+    type: select
+    proxies: *common
+  - name: Steam
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Steam.png
+    type: select
+    proxies: *common
+  - name: 测速工具
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Speedtest.png
+    type: select
+    proxies: *common
+  - name: 漏网之鱼
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Direct.png
+    type: select
+    proxies:
+      - 手动选择
+      - 香港节点
+      - 美国节点
+      - 新加坡节点
+      - 日本节点
+      - 台湾节点
+      - 韩国节点
+      - 其他地区
+      - 自动选择
+      - DIRECT
+  - name: 苹果推送
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png
+    type: select
+    proxies:
+      - 自动选择
+      - 手动选择
+      - 香港节点
+      - 美国节点
+      - 新加坡节点
+      - 日本节点
+      - 台湾节点
+      - 韩国节点
+      - DIRECT
+
+rules:
+  # DNS 出口（配合 dns.respect-rules: true）：国内 DoH(443)/DoT(853) 直连，海外 DoH(443) 经 DNS出口 组代理
+  # 限定端口，避免应用自带的 53 明文 DNS 借这些 IP 绕过下方 53/853 拦截
+  - AND,((DST-PORT,443),(IP-CIDR,223.5.5.5/32,no-resolve)),DIRECT
+  - AND,((DST-PORT,853),(IP-CIDR,223.5.5.5/32,no-resolve)),DIRECT
+  - AND,((DST-PORT,443),(IP-CIDR,1.12.12.12/32,no-resolve)),DIRECT
+  - AND,((DST-PORT,853),(IP-CIDR,1.12.12.12/32,no-resolve)),DIRECT
+  - AND,((DST-PORT,443),(IP-CIDR,1.1.1.1/32,no-resolve)),DNS出口
+  - AND,((DST-PORT,443),(IP-CIDR,1.0.0.1/32,no-resolve)),DNS出口
+  # 海外 DoH：Google（主，8.8.8.8）与 Cloudflare（fallback，1.1.1.1）显式指向 DNS出口，
+  # 同厂商的第二个 anycast IP（8.8.4.4 / 1.0.0.1）保留兜底，避免 App 自带 DoH 落到 MATCH 被直连
+  - AND,((DST-PORT,443),(IP-CIDR,8.8.8.8/32,no-resolve)),DNS出口
+  - AND,((DST-PORT,443),(IP-CIDR,8.8.4.4/32,no-resolve)),DNS出口
+  # 0. APNs：推送走代理，须优先于国内直连规则，否则国内解析结果会抢先命中 DIRECT
+  - RULE-SET,rp-APNs,苹果推送
+  - DST-PORT,5223,苹果推送
+  # 1. 内网/局域网地址直连（geodata-mode: true 下使用 private），避免由 MATCH 规则代理
+  - GEOSITE,private,DIRECT
+  - GEOIP,private,DIRECT,no-resolve
+  # 拦截非局域网的 53/853：阻止 App 自带明文 DNS / DoT 绕过 OpenClash 的 DNS
+  # 放在 DNS 直连/出口规则与私网规则之后，避免误伤国内 DoT 与局域网解析
+  - AND,((NOT,((GEOIP,private,no-resolve))),(DST-PORT,53)),REJECT
+  - AND,((NOT,((GEOIP,private,no-resolve))),(DST-PORT,853)),REJECT
+  # 2. 直连：自建/UU/NTP/STUN
+  - DOMAIN-SUFFIX,mytunnel.org,DIRECT
+  - DOMAIN-SUFFIX,uu.163.com,DIRECT
+  - DOMAIN-SUFFIX,uuyc.163.com,DIRECT
+  - DOMAIN-SUFFIX,netease.com,DIRECT
+  # 主机联机固定直连：不含浏览器公共 STUN
+  - DOMAIN-SUFFIX,wargaming.net,DIRECT
+  - DOMAIN-SUFFIX,wotgame.cn,DIRECT
+  - DOMAIN-SUFFIX,wggames.cn,DIRECT
+  - DOMAIN-SUFFIX,wowsgame.cn,DIRECT
+  - DOMAIN-SUFFIX,srv.nintendo.net,DIRECT
+  - DOMAIN-SUFFIX,stun.playstation.net,DIRECT
+  - DOMAIN-SUFFIX,xboxlive.com,DIRECT
+  - DOMAIN-SUFFIX,ipv6.microsoft.com,DIRECT
+  - DOMAIN-KEYWORD,xbox,DIRECT
+  - DOMAIN-KEYWORD,teredo,DIRECT
+  # Windows 连通性检测：与 fake-ip-filter / nameserver-policy 对齐，固定直连，
+  # 避免命中 GEOSITE,microsoft 后被默认代理，出现联网状态误判
+  - DOMAIN-SUFFIX,msftconnecttest.com,DIRECT
+  - DOMAIN-SUFFIX,msftncsi.com,DIRECT
+  # STUN 全量直连（默认开启，主机联机兼容性最好；浏览器 WebRTC 可能暴露真实公网 IP）
+  # 如需防止 WebRTC 暴露真实 IP，可注释掉下面这一行（上方主机联机域名仍保持直连）
+  - OR,((DST-PORT,3478),(GEOSITE,category-stun)),DIRECT
+  - DST-PORT,123,DIRECT
+  - GEOSITE,category-ntp,DIRECT
+  # 3. 国内域名直连：放在应用分流之前，避免国内服务被分到国外组
+  - GEOSITE,cn,DIRECT
+  # 4. 应用分流规则集（GEOSITE）
+  - GEOSITE,telegram,即时通讯
+  - GEOSITE,twitter,社交媒体
+  - GEOSITE,facebook,社交媒体
+  - GEOSITE,instagram,社交媒体
+  - GEOSITE,github,GitHub
+  - GEOSITE,openai,AI服务
+  - GEOSITE,anthropic,AI服务
+  - GEOSITE,category-ai-!cn,AI服务
+  - GEOSITE,google-gemini,AI服务
+  - GEOSITE,youtube,YouTube
+  - GEOSITE,apple-tvplus,AppleTV+
+  - GEOSITE,paypal,PayPal
+  - GEOSITE,apple,苹果服务
+  - GEOSITE,microsoft,微软服务
+  - GEOSITE,google,谷歌服务
+  - GEOSITE,tiktok,TikTok
+  - GEOSITE,netflix,Netflix
+  - GEOSITE,disney,DisneyPlus
+  - GEOSITE,hbo,HBO
+  - GEOSITE,primevideo,PrimeVideo
+  - GEOSITE,category-emby,Emby
+  - GEOSITE,spotify,Spotify
+  - GEOSITE,bahamut,Bahamut
+  - GEOSITE,category-speedtest,测速工具
+  # 游戏下载 CDN / Tracker 直连，避免大流量下载经过代理
+  - GEOSITE,category-game-platforms-download,DIRECT
+  - GEOSITE,category-public-tracker,DIRECT
+  # Steam 下载 CDN 直连：须优先于 Steam/游戏平台规则，避免下载流量经过代理
+  - RULE-SET,rp-SteamCDN,DIRECT
+  - GEOSITE,steam,Steam
+  - GEOSITE,category-games,游戏平台
+  - GEOSITE,category-entertainment,国外媒体
+  - GEOSITE,category-ecommerce,国外电商
+  # 5. 国内 IP 兜底直连：只对前面未命中的连接做解析
+  - GEOIP,CN,DIRECT
+  # 兜底规则：其余交由漏网之鱼组
+  - MATCH,漏网之鱼
