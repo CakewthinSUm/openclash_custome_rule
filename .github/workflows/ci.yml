@@ -59,8 +59,11 @@ jobs:
 
           import yaml
 
+          sys.path.insert(0, ".github/scripts")
+          from validate_openclash import extract_yaml_body
+
           text = Path("OpenClash-main.yaml").read_text(encoding="utf-8")
-          yaml_body = text.split("[YAML]", 1)[1]
+          yaml_body = extract_yaml_body(text)
           config = yaml.safe_load(yaml_body)
           failures = []
           for name, provider in config["rule-providers"].items():
