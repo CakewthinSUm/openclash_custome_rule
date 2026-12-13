@@ -241,7 +241,10 @@ def check_order(rules: list[list[str]]) -> list[str]:
         i
         for i, rule in enumerate(rules)
         if rule[0].upper() == "AND"
-        and any(ip in rule[1] for ip in ("223.5.5.5", "1.12.12.12", "1.1.1.1", "1.0.0.1", "8.8.8.8", "8.8.4.4"))
+        and any(
+            ip in rule[1]
+            for ip in ("223.5.5.5", "223.6.6.6", "1.12.12.12", "120.53.53.53", "1.1.1.1", "1.0.0.1", "8.8.8.8", "8.8.4.4", "9.9.9.9")
+        )
     ]
     reject_dns_53_853 = [
         i

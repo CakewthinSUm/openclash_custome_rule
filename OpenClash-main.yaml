@@ -3,7 +3,7 @@
 #  参考项目：stash_overwrite_tsopt（已去除专有组网规则） & Aethersailor/Custom_OpenClash_Rules
 #  前置条件：OpenClash v0.47.081+，启用 Smart 内核（6 个地区组、其他地区、自动选择使用 type: smart）
 #  35 个策略组；应用分流使用 GEOSITE（v2fly domain-list-community），仅 APNs 与 Steam CDN 为远程规则集
-#  DNS：国内域名走阿里/DNSPod 加密 DoH+DoT 直连，海外域名走 Google DoH（Cloudflare 为 fallback）经代理出口，
+#  DNS：国内域名走阿里/DNSPod 加密 DoH+DoT 直连，海外域名走 Google DoH（Cloudflare/Quad9 为 fallback）经代理出口，
 #       fake-ip（198.18.0.0/15），respect-rules: true，不使用明文引导 DNS，并拦截非局域网的 53/853
 #  STUN：默认启用 OR,((DST-PORT,3478),(GEOSITE,category-stun)),DIRECT（全量直连）；如需防止 WebRTC 暴露真实 IP，可手动注释该条规则
 # ============================================================
@@ -23,14 +23,17 @@ dns:
   respect-rules: true
   # 分域 DNS：国内域名直连国内加密 DoH/DoT，海外及未归类域名经 DNS出口 代理出站
   # 全部使用 IP 端点，不使用明文 bootstrap 解析 DoH/DoT 域名
-  # 默认上游（海外及未归类）：Google 为主，Cloudflare 为 fallback，均经 rules 中的 DNS出口 组代理
+  # 默认上游（海外及未归类）：Google（8.8.8.8 / 8.8.4.4）为主，Cloudflare（1.1.1.1 / 1.0.0.1）与 Quad9（9.9.9.9）为 fallback，均经 rules 中的 DNS出口 组代理
   # 主用 Google 的理由：它会向支持 ECS 的权威服务器发送客户端子网（即代理节点出口的 /24），
   # CDN 因此能给出贴近节点的边缘，比只按解析器位置推断更准。代价是节点网段会告知权威服务器。
-  # Cloudflare 不发 ECS（官方 FAQ），隐私更好，留作 fallback。
+  # Cloudflare 与 Quad9 不发 ECS，隐私更好，且不与 Google 混在同一并发列表中，留作跨厂商 fallback。
   nameserver:
     - https://8.8.8.8/dns-query
+    - https://8.8.4.4/dns-query
   fallback:
     - https://1.1.1.1/dns-query
+    - https://1.0.0.1/dns-query
+    - https://9.9.9.9/dns-query
   # geoip 关掉：只要 Google 给出了非 bogon 的地址就采纳，不做国家判断
   fallback-filter:
     geoip: false
@@ -40,9 +43,10 @@ dns:
   nameserver-policy:
     'geosite:cn': &cn_dns
       - https://223.5.5.5/dns-query
+      - https://223.6.6.6/dns-query
       - https://1.12.12.12/dns-query
+      - https://120.53.53.53/dns-query
       - tls://223.5.5.5:853
-      - tls://1.12.12.12:853
     # fake-ip-filter 中需要真实 IP 的海外域名：指回国内 DNS，避免解析依赖代理
     'geosite:category-ntp': *cn_dns
     'geosite:category-stun': *cn_dns
@@ -401,14 +405,16 @@ rules:
   # 限定端口，避免应用自带的 53 明文 DNS 借这些 IP 绕过下方 53/853 拦截
   - AND,((DST-PORT,443),(IP-CIDR,223.5.5.5/32,no-resolve)),DIRECT
   - AND,((DST-PORT,853),(IP-CIDR,223.5.5.5/32,no-resolve)),DIRECT
+  - AND,((DST-PORT,443),(IP-CIDR,223.6.6.6/32,no-resolve)),DIRECT
   - AND,((DST-PORT,443),(IP-CIDR,1.12.12.12/32,no-resolve)),DIRECT
-  - AND,((DST-PORT,853),(IP-CIDR,1.12.12.12/32,no-resolve)),DIRECT
-  - AND,((DST-PORT,443),(IP-CIDR,1.1.1.1/32,no-resolve)),DNS出口
-  - AND,((DST-PORT,443),(IP-CIDR,1.0.0.1/32,no-resolve)),DNS出口
-  # 海外 DoH：Google（主，8.8.8.8）与 Cloudflare（fallback，1.1.1.1）显式指向 DNS出口，
-  # 同厂商的第二个 anycast IP（8.8.4.4 / 1.0.0.1）保留兜底，避免 App 自带 DoH 落到 MATCH 被直连
+  - AND,((DST-PORT,443),(IP-CIDR,120.53.53.53/32,no-resolve)),DIRECT
+  # 海外 DoH：Google（主，8.8.8.8 / 8.8.4.4）与 Cloudflare / Quad9（fallback，1.1.1.1 / 1.0.0.1 / 9.9.9.9）显式指向 DNS出口，
+  # 避免落到 MATCH 规则被直连出去
   - AND,((DST-PORT,443),(IP-CIDR,8.8.8.8/32,no-resolve)),DNS出口
   - AND,((DST-PORT,443),(IP-CIDR,8.8.4.4/32,no-resolve)),DNS出口
+  - AND,((DST-PORT,443),(IP-CIDR,1.1.1.1/32,no-resolve)),DNS出口
+  - AND,((DST-PORT,443),(IP-CIDR,1.0.0.1/32,no-resolve)),DNS出口
+  - AND,((DST-PORT,443),(IP-CIDR,9.9.9.9/32,no-resolve)),DNS出口
   # 0. APNs：推送走代理，须优先于国内直连规则，否则国内解析结果会抢先命中 DIRECT
   - RULE-SET,rp-APNs,苹果推送
   - DST-PORT,5223,苹果推送
