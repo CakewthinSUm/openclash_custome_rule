@@ -59,6 +59,7 @@ dns:
     'api-jooxtt.sanook.com': *cn_dns
     'speedtest.cros.wr.pvp.net': *cn_dns
     '+.wargaming.net': *cn_dns
+    '+.easytier.top': *cn_dns
     # 局域网/内网域名交给系统 DNS（dnsmasq / 本地系统解析）
     'geosite:private': system
     '+.lan': system
@@ -115,6 +116,8 @@ dns:
     # 网易 UU 加速器 / UU 远程（P2P 打洞需要真实 IP）
     - '+.uu.163.com'
     - '+.uuyc.163.com'
+    # EasyTier 异地组网（P2P 打洞 / 共享节点需要真实 IP）
+    - '+.easytier.top'
     # 游戏平台 / 主机联机
     - '+.wotgame.cn'
     - '+.wggames.cn'
@@ -427,6 +430,7 @@ rules:
   - AND,((NOT,((GEOIP,private,no-resolve))),(DST-PORT,853)),REJECT
   # 2. 直连：自建/UU/NTP/STUN
   - DOMAIN-SUFFIX,mytunnel.org,DIRECT
+  - DOMAIN-SUFFIX,easytier.top,DIRECT
   - DOMAIN-SUFFIX,uu.163.com,DIRECT
   - DOMAIN-SUFFIX,uuyc.163.com,DIRECT
   - DOMAIN-SUFFIX,netease.com,DIRECT
