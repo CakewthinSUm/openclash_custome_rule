@@ -60,14 +60,14 @@ https://raw.githubusercontent.com/CakewthinSUm/openclash_custome_rule/main/OpenC
 | 加密 DNS 上游 | 国内 `223.5.5.5` / `1.12.12.12` DoH+DoT；海外 `8.8.8.8` + fallback `1.1.1.1` | 国内 `223.5.5.5` / `223.6.6.6` / `1.12.12.12` / `120.53.53.53` DoH + `223.5.5.5:853` DoT；海外 `8.8.8.8` / `8.8.4.4` + fallback `1.1.1.1` / `1.0.0.1` / `9.9.9.9` | OpenWrt 无移动端内存限制，保留 ECS/无 ECS 隔离的同时增加多厂商冗余 |
 | 局域网 / 私网规则 | `GEOIP,LAN,DIRECT,no-resolve` | `geodata-mode: true` + `GEOSITE,private,DIRECT` + `GEOIP,private,DIRECT,no-resolve` | 适配 Mihomo `geoip.dat` / `geosite.dat` 的标准标签 `private` |
 | Apple 规则集 | `rp-Apple` (`Apple.list`) + `GEOSITE,apple` | 仅保留 `GEOSITE,apple,苹果服务` | Mihomo `classical` 规则集不支持 `USER-AGENT` 规则，移除 `Apple.list` 避免加载报错 |
-| STUN 直连开关 | `arguments.stun_rule` 表单参数切换 | 默认启用 `OR,((DST-PORT,3478),(GEOSITE,category-stun)),DIRECT` | OpenClash `[YAML]` 无 `arguments` 表单，需防止 WebRTC 暴露真实 IP 时手动注释该行 |
+| STUN 直连开关 | `arguments.stun_rule` 表单参数切换 | 仅启用 `GEOSITE,category-stun,DIRECT`（不含无差别 `DST-PORT,3478`） | 保留已知 STUN 与主机联机域名直连，避免按端口误伤海外语音/TURN |
 
 ## 导入后检查清单
 
 1. 在 Dashboard（如 Zashboard / MetacubedXD）中确认共有 **35 个策略组**，且 `香港节点`、`台湾节点`、`新加坡节点`、`日本节点`、`美国节点`、`韩国节点`、`其他地区`、`自动选择` 内已加载机场节点。
 2. 检查 OpenClash 运行日志（`/tmp/openclash.log`），确认无 `proxy [...] not found`、`unsupported rule type` 或 YAML 缩进报错。
 3. 在连接页面测试访问国内网站、YouTube、GitHub、Claude/OpenAI、Steam：确认海外 DNS 查询走 `DNS出口`、国内域名命中 `GEOSITE,cn` 直连、Steam 下载域名命中 `rp-SteamCDN` 直连。
-4. 若需要严格防止浏览器 WebRTC 通过公共 STUN 暴露真实公网 IP，注释掉 `OpenClash-main.yaml` 中的 `OR,((DST-PORT,3478),(GEOSITE,category-stun)),DIRECT` 行并重新应用配置（主机联机专有域名仍会直连）。
+4. 若需要严格防止浏览器 WebRTC 通过公共 STUN 暴露真实公网 IP，可注释掉 `OpenClash-main.yaml` 中的 `GEOSITE,category-stun,DIRECT` 行并重新应用配置（主机联机专有域名仍会直连）。
 
 ## 已知限制与注意事项
 

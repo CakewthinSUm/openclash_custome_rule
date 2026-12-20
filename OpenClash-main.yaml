@@ -5,7 +5,7 @@
 #  35 个策略组；应用分流使用 GEOSITE（v2fly domain-list-community），仅 APNs 与 Steam CDN 为远程规则集
 #  DNS：国内域名走阿里/DNSPod 加密 DoH+DoT 直连，海外域名走 Google DoH（Cloudflare/Quad9 为 fallback）经代理出口，
 #       fake-ip（198.18.0.0/15），respect-rules: true，不使用明文引导 DNS
-#  STUN：默认启用 OR,((DST-PORT,3478),(GEOSITE,category-stun)),DIRECT（全量直连）；如需防止 WebRTC 暴露真实 IP，可手动注释该条规则
+#  STUN：直连 GEOSITE,category-stun 与主机联机专有域名，不使用无差别 DST-PORT,3478，避免误伤海外语音/TURN
 # ============================================================
 
 [YAML]
@@ -60,6 +60,11 @@ dns:
     'speedtest.cros.wr.pvp.net': *cn_dns
     '+.wargaming.net': *cn_dns
     '+.easytier.top': *cn_dns
+    '+.srv.nintendo.net': *cn_dns
+    '+.stun.playstation.net': *cn_dns
+    '+.xboxlive.com': *cn_dns
+    'xbox.*.*.microsoft.com': *cn_dns
+    '+.ipv6.microsoft.com': *cn_dns
     # 局域网/内网域名交给系统 DNS（dnsmasq / 本地系统解析）
     'geosite:private': system
     '+.lan': system
@@ -448,9 +453,8 @@ rules:
   # 避免命中 GEOSITE,microsoft 后被默认代理，出现联网状态误判
   - DOMAIN-SUFFIX,msftconnecttest.com,DIRECT
   - DOMAIN-SUFFIX,msftncsi.com,DIRECT
-  # STUN 全量直连（默认开启，主机联机兼容性最好；浏览器 WebRTC 可能暴露真实公网 IP）
-  # 如需防止 WebRTC 暴露真实 IP，可注释掉下面这一行（上方主机联机域名仍保持直连）
-  - OR,((DST-PORT,3478),(GEOSITE,category-stun)),DIRECT
+  # STUN 域名直连：不使用无差别 DST-PORT,3478，避免误伤海外语音/TURN 并减少 WebRTC 暴露真实 IP 风险
+  - GEOSITE,category-stun,DIRECT
   - DST-PORT,123,DIRECT
   - GEOSITE,category-ntp,DIRECT
   # 3. 国内域名直连：放在应用分流之前，避免国内服务被分到国外组
