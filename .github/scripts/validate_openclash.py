@@ -246,11 +246,6 @@ def check_order(rules: list[list[str]]) -> list[str]:
             for ip in ("223.5.5.5", "223.6.6.6", "1.12.12.12", "120.53.53.53", "1.1.1.1", "1.0.0.1", "8.8.8.8", "8.8.4.4", "9.9.9.9")
         )
     ]
-    reject_dns_53_853 = [
-        i
-        for i, rule in enumerate(rules)
-        if rule[0].upper() == "AND" and rule[2] == "REJECT" and ("DST-PORT,53" in rule[1] or "DST-PORT,853" in rule[1])
-    ]
     apns_provider = first_index(lambda r: r[0].upper() == "RULE-SET" and r[1] == "rp-APNs")
     cn_direct = first_index(lambda r: r[0].upper() == "GEOIP" and r[1].upper() == "CN")
     geosite_cn = first_index(lambda r: r[0].upper() == "GEOSITE" and r[1] == "cn")
@@ -260,10 +255,6 @@ def check_order(rules: list[list[str]]) -> list[str]:
 
     if not dns_rules:
         errors.append("missing DNS DoH/DoT routing rules")
-    if len(reject_dns_53_853) < 2:
-        errors.append("missing non-LAN 53/853 REJECT rules")
-    if dns_rules and reject_dns_53_853 and max(dns_rules) > min(reject_dns_53_853):
-        errors.append("rule order violated: DNS rules must appear before 53/853 REJECT rules")
 
     for label, before, after in (
         ("APNs rule provider before GEOIP,CN", apns_provider, cn_direct),
