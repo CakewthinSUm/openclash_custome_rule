@@ -4,7 +4,7 @@
 #  前置条件：OpenClash v0.47.081+，启用 Smart 内核（6 个地区组、其他地区、自动选择使用 type: smart）
 #  35 个策略组；应用分流使用 GEOSITE（v2fly domain-list-community），仅 APNs 与 Steam CDN 为远程规则集
 #  DNS：国内域名走阿里/DNSPod 加密 DoH+DoT 直连，海外域名走 Google DoH（Cloudflare/Quad9 为 fallback）经代理出口，
-#       fake-ip（198.18.0.0/15），respect-rules: true，不使用明文引导 DNS，并拦截非局域网的 53/853
+#       fake-ip（198.18.0.0/15），respect-rules: true，不使用明文引导 DNS
 #  STUN：默认启用 OR,((DST-PORT,3478),(GEOSITE,category-stun)),DIRECT（全量直连）；如需防止 WebRTC 暴露真实 IP，可手动注释该条规则
 # ============================================================
 
@@ -409,7 +409,7 @@ proxy-groups:
 
 rules:
   # DNS 出口（配合 dns.respect-rules: true）：国内 DoH(443)/DoT(853) 直连，海外 DoH(443) 经 DNS出口 组代理
-  # 限定端口，避免应用自带的 53 明文 DNS 借这些 IP 绕过下方 53/853 拦截
+  # 限定端口，仅放行上述 DoH(443)/DoT(853) 加密上游
   - AND,((DST-PORT,443),(IP-CIDR,223.5.5.5/32,no-resolve)),DIRECT
   - AND,((DST-PORT,853),(IP-CIDR,223.5.5.5/32,no-resolve)),DIRECT
   - AND,((DST-PORT,443),(IP-CIDR,223.6.6.6/32,no-resolve)),DIRECT
@@ -428,10 +428,6 @@ rules:
   # 1. 内网/局域网地址直连（geodata-mode: true 下使用 private），避免由 MATCH 规则代理
   - GEOSITE,private,DIRECT
   - GEOIP,private,DIRECT,no-resolve
-  # 拦截非局域网的 53/853：阻止 App 自带明文 DNS / DoT 绕过 OpenClash 的 DNS
-  # 放在 DNS 直连/出口规则与私网规则之后，避免误伤国内 DoT 与局域网解析
-  - AND,((NOT,((GEOIP,private,no-resolve))),(DST-PORT,53)),REJECT
-  - AND,((NOT,((GEOIP,private,no-resolve))),(DST-PORT,853)),REJECT
   # 2. 直连：自建/UU/NTP/STUN
   - DOMAIN-SUFFIX,mytunnel.org,DIRECT
   - DOMAIN-SUFFIX,easytier.top,DIRECT
@@ -447,7 +443,6 @@ rules:
   - DOMAIN-SUFFIX,stun.playstation.net,DIRECT
   - DOMAIN-SUFFIX,xboxlive.com,DIRECT
   - DOMAIN-SUFFIX,ipv6.microsoft.com,DIRECT
-  - DOMAIN-KEYWORD,xbox,DIRECT
   - DOMAIN-KEYWORD,teredo,DIRECT
   # Windows 连通性检测：与 fake-ip-filter / nameserver-policy 对齐，固定直连，
   # 避免命中 GEOSITE,microsoft 后被默认代理，出现联网状态误判
@@ -462,6 +457,7 @@ rules:
   - GEOSITE,cn,DIRECT
   # 4. 应用分流规则集（GEOSITE）
   - GEOSITE,telegram,即时通讯
+  - GEOIP,telegram,即时通讯,no-resolve
   - GEOSITE,twitter,社交媒体
   - GEOSITE,facebook,社交媒体
   - GEOSITE,instagram,社交媒体
