@@ -34,7 +34,7 @@ https://raw.githubusercontent.com/CakewthinSUm/openclash_custome_rule/main/OpenC
 - **Steam / 游戏下载与国内优先直连**：
   - `GEOSITE,cn,DIRECT` 置于应用分流前，优先直连国内服务；`GEOIP,CN,DIRECT` 置于 `MATCH,漏网之鱼` 前作为 IP 兜底。
   - `rp-SteamCDN`（来自 `Aethersailor/Custom_OpenClash_Rules` 的 `Steam_CDN.list`）优先于 `GEOSITE,steam,Steam` 命中，配合 `GEOSITE,category-game-platforms-download,DIRECT` 与 `GEOSITE,category-public-tracker,DIRECT` 避免下载流量走代理。
-- **APNs 推送**：使用 `dler-io/Rules` 的 `Apple Push.yaml` 与 `DST-PORT,5223` 优先路由至 `苹果推送`，置于 `GEOIP,CN` 之前。
+- **APNs 推送**：使用 `dler-io/Rules` 的 `Apple Push.yaml` 优先路由至 `苹果推送`，置于 `GEOIP,CN` 之前（不使用无差别 `DST-PORT,5223`，避免误伤无畏契约国服等 5223 端口 XMPP 服务）。
 
 ## 在 OpenClash 中使用
 

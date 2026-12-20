@@ -131,6 +131,10 @@ dns:
     - 'teredo.*.*'
     - 'teredo.*.*.*'
     - 'speedtest.cros.wr.pvp.net'
+    # 无畏契约国服及腾讯反作弊（直连并跳过 Fake-IP）
+    - '+.val.qq.com'
+    - '+.anticheatexpert.com'
+    - '+.gamesafe.qq.com'
     # 国内直播
     - 'www.douyu.com'
     - 'activityapi.huya.com'
@@ -419,8 +423,8 @@ rules:
   - AND,((DST-PORT,443),(IP-CIDR,1.0.0.1/32,no-resolve)),DNS出口
   - AND,((DST-PORT,443),(IP-CIDR,9.9.9.9/32,no-resolve)),DNS出口
   # 0. APNs：推送走代理，须优先于国内直连规则，否则国内解析结果会抢先命中 DIRECT
+  # 不使用无差别 DST-PORT,5223，避免误劫持无畏契约国服聊天服（alpha1-chat.val.qq.com:5223）等 XMPP 服务
   - RULE-SET,rp-APNs,苹果推送
-  - DST-PORT,5223,苹果推送
   # 1. 内网/局域网地址直连（geodata-mode: true 下使用 private），避免由 MATCH 规则代理
   - GEOSITE,private,DIRECT
   - GEOIP,private,DIRECT,no-resolve
