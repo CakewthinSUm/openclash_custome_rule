@@ -476,6 +476,13 @@ rules:
   - GEOSITE,twitter,社交媒体
   - GEOSITE,facebook,社交媒体
   - GEOSITE,instagram,社交媒体
+  - GEOSITE,linkedin,社交媒体
+  - GEOSITE,reddit,社交媒体
+  - GEOSITE,pinterest,社交媒体
+  - GEOSITE,tumblr,社交媒体
+  - GEOSITE,quora,社交媒体
+  - GEOSITE,snap,社交媒体
+  - GEOSITE,category-social-media-!cn,社交媒体
   - GEOSITE,github,GitHub
   - GEOSITE,openai,AI服务
   - GEOSITE,anthropic,AI服务
