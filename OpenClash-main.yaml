@@ -3,7 +3,7 @@
 #  参考项目：stash_overwrite_tsopt（已去除专有组网规则） & Aethersailor/Custom_OpenClash_Rules
 #  前置条件：OpenClash v0.47.081+，启用 Smart 内核（6 个地区组、其他地区、自动选择使用 type: smart）
 #  35 个策略组；应用分流使用 GEOSITE（v2fly domain-list-community），仅 APNs 与 Steam CDN 为远程规则集
-#  DNS：国内域名走阿里/DNSPod 加密 DoH+DoT 直连，海外域名走 Google DoH（Cloudflare/Quad9 为 fallback）经代理出口，
+#  DNS：国内域名走阿里/DNSPod 加密 DoH 直连，海外域名走 Google DoH（Cloudflare/Quad9 为 fallback）经代理出口，
 #       fake-ip（198.18.0.0/15），respect-rules: true，不使用明文引导 DNS
 #  STUN：直连 GEOSITE,category-stun 与主机联机专有域名，不使用无差别 DST-PORT,3478，避免误伤海外语音/TURN
 # ============================================================
@@ -21,8 +21,8 @@ dns:
   # DNS 查询跟随分流规则（Mihomo 等价于 Stash 的 follow-rule: true）：
   # 海外 DoH 经 DNS出口 组代理出站，国内 DoH 直连，需配合 rules 顶部的 DNS 出口/直连规则
   respect-rules: true
-  # 分域 DNS：国内域名直连国内加密 DoH/DoT，海外及未归类域名经 DNS出口 代理出站
-  # 全部使用 IP 端点，不使用明文 bootstrap 解析 DoH/DoT 域名
+  # 分域 DNS：国内域名直连国内加密 DoH，海外及未归类域名经 DNS出口 代理出站
+  # 全部使用 IP 端点，不使用明文 bootstrap 解析 DoH 域名
   # 默认上游（海外及未归类）：Google（8.8.8.8 / 8.8.4.4）为主，Cloudflare（1.1.1.1 / 1.0.0.1）与 Quad9（9.9.9.9）为 fallback，均经 rules 中的 DNS出口 组代理
   # 主用 Google 的理由：它会向支持 ECS 的权威服务器发送客户端子网（即代理节点出口的 /24），
   # CDN 因此能给出贴近节点的边缘，比只按解析器位置推断更准。代价是节点网段会告知权威服务器。
@@ -46,7 +46,6 @@ dns:
       - https://223.6.6.6/dns-query
       - https://1.12.12.12/dns-query
       - https://120.53.53.53/dns-query
-      - tls://223.5.5.5:853
     # fake-ip-filter 中需要真实 IP 的海外域名：指回国内 DNS，避免解析依赖代理
     'geosite:category-ntp': *cn_dns
     'geosite:category-stun': *cn_dns
@@ -371,7 +370,15 @@ proxy-groups:
   - name: 微软服务
     icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Microsoft.png
     type: select
-    proxies: *common
+    proxies:
+      - DIRECT
+      - 手动选择
+      - 香港节点
+      - 美国节点
+      - 新加坡节点
+      - 日本节点
+      - 台湾节点
+      - 自动选择
   - name: 游戏平台
     icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Game.png
     type: select
@@ -413,10 +420,9 @@ proxy-groups:
       - DIRECT
 
 rules:
-  # DNS 出口（配合 dns.respect-rules: true）：国内 DoH(443)/DoT(853) 直连，海外 DoH(443) 经 DNS出口 组代理
-  # 限定端口，仅放行上述 DoH(443)/DoT(853) 加密上游
+  # DNS 出口（配合 dns.respect-rules: true）：国内 DoH(443) 直连，海外 DoH(443) 经 DNS出口 组代理
+  # 限定端口，仅放行上述 DoH(443) 加密上游
   - AND,((DST-PORT,443),(IP-CIDR,223.5.5.5/32,no-resolve)),DIRECT
-  - AND,((DST-PORT,853),(IP-CIDR,223.5.5.5/32,no-resolve)),DIRECT
   - AND,((DST-PORT,443),(IP-CIDR,223.6.6.6/32,no-resolve)),DIRECT
   - AND,((DST-PORT,443),(IP-CIDR,1.12.12.12/32,no-resolve)),DIRECT
   - AND,((DST-PORT,443),(IP-CIDR,120.53.53.53/32,no-resolve)),DIRECT
@@ -457,6 +463,11 @@ rules:
   - GEOSITE,category-stun,DIRECT
   - DST-PORT,123,DIRECT
   - GEOSITE,category-ntp,DIRECT
+  # 微软商店核心域名优先归入 微软服务：默认直连，切代理访问外区商店时不被 GEOSITE,cn 撕裂
+  - DOMAIN-SUFFIX,mp.microsoft.com,微软服务
+  - DOMAIN-SUFFIX,storeedge.microsoft.com,微软服务
+  - DOMAIN-SUFFIX,microsoftstore.com,微软服务
+  - DOMAIN-SUFFIX,microsoftstore.com.cn,微软服务
   # 3. 国内域名直连：放在应用分流之前，避免国内服务被分到国外组
   - GEOSITE,cn,DIRECT
   # 4. 应用分流规则集（GEOSITE）
@@ -465,6 +476,13 @@ rules:
   - GEOSITE,twitter,社交媒体
   - GEOSITE,facebook,社交媒体
   - GEOSITE,instagram,社交媒体
+  - GEOSITE,linkedin,社交媒体
+  - GEOSITE,reddit,社交媒体
+  - GEOSITE,pinterest,社交媒体
+  - GEOSITE,tumblr,社交媒体
+  - GEOSITE,quora,社交媒体
+  - GEOSITE,snap,社交媒体
+  - GEOSITE,category-social-media-!cn,社交媒体
   - GEOSITE,github,GitHub
   - GEOSITE,openai,AI服务
   - GEOSITE,anthropic,AI服务

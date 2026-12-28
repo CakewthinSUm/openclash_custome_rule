@@ -24,13 +24,13 @@ https://raw.githubusercontent.com/CakewthinSUm/openclash_custome_rule/main/OpenC
 - **35 个策略组**：完整保留原 Stash 方案除 `Tailscale访问` 外的全部 35 个策略组：
   - **Smart 智能选路（8 组）**：`香港节点`、`台湾节点`、`新加坡节点`、`日本节点`、`美国节点`、`韩国节点`、`其他地区`、`自动选择`，均采用 `type: smart`、`uselightgbm: true`、`strategy: sticky-sessions` 与 `include-all: true` 自动纳入订阅节点并过滤机场信息节点。
   - **基础/出口控制（3 组）**：`手动选择`、`DNS出口`（仅含机场节点组，结构上不含 `DIRECT` 与 `手动选择`，避免海外 DNS 直连泄漏）、`漏网之鱼`。
-  - **应用与服务分流（24 组）**：20 个共用 `&common` 锚点的标准应用组（`即时通讯`、`社交媒体`、`GitHub`、`TikTok`、`AppleTV+`、`YouTube`、`Netflix`、`DisneyPlus`、`HBO`、`PrimeVideo`、`Emby`、`Spotify`、`国外媒体`、`国外电商`、`PayPal`、`谷歌服务`、`微软服务`、`游戏平台`、`Steam`、`测速工具`）+ 4 个特殊默认组（`AI服务` 默认新加坡、`Bahamut` 默认台湾、`苹果服务` 默认 `DIRECT`、`苹果推送` 默认 `自动选择`）。
+  - **应用与服务分流（24 组）**：19 个共用 `&common` 锚点的标准应用组（`即时通讯`、`社交媒体`、`GitHub`、`TikTok`、`AppleTV+`、`YouTube`、`Netflix`、`DisneyPlus`、`HBO`、`PrimeVideo`、`Emby`、`Spotify`、`国外媒体`、`国外电商`、`PayPal`、`谷歌服务`、`游戏平台`、`Steam`、`测速工具`）+ 5 个特殊默认组（`AI服务` 默认新加坡、`Bahamut` 默认台湾、`苹果服务` 与 `微软服务` 默认 `DIRECT`、`苹果推送` 默认 `自动选择`）。
 - **分域加密 DNS**：
   - 全量接管 `dns` 段，`listen: 0.0.0.0:7874`，`enhanced-mode: fake-ip`（`198.18.0.0/15`），启用 `respect-rules: true`。
-  - 国内域名（`geosite:cn`）走阿里（`223.5.5.5` / `223.6.6.6` DoH + `223.5.5.5:853` DoT）与 DNSPod（`1.12.12.12` / `120.53.53.53` DoH）直连解析；海外与未归类域名走 Google DoH（`8.8.8.8` / `8.8.4.4`，支持 ECS 优化 CDN 边缘）为主、Cloudflare DoH（`1.1.1.1` / `1.0.0.1`）与 Quad9 DoH（`9.9.9.9`）为 `fallback`（无 ECS，`fallback-filter.geoip: false`），并经 `DNS出口` 代理出站。
+  - 国内域名（`geosite:cn`）走阿里（`223.5.5.5` / `223.6.6.6` DoH）与 DNSPod（`1.12.12.12` / `120.53.53.53` DoH）直连解析；海外与未归类域名走 Google DoH（`8.8.8.8` / `8.8.4.4`，支持 ECS 优化 CDN 边缘）为主、Cloudflare DoH（`1.1.1.1` / `1.0.0.1`）与 Quad9 DoH（`9.9.9.9`）为 `fallback`（无 ECS，`fallback-filter.geoip: false`），并经 `DNS出口` 代理出站。
   - 机场节点域名由 `proxy-server-nameserver` 直连国内加密上游解析，避免开启 `respect-rules: true` 后发生解析死锁。
   - 局域网/本地后缀（`geosite:private`、`+.lan`、`+.local`、`+.localdomain`、`+.home.arpa`）交由 `system` 解析。
-  - `rules` 顶部对 `223.5.5.5`（443/853）、`223.6.6.6` / `1.12.12.12` / `120.53.53.53`（443）放行直连、对 `8.8.8.8` / `8.8.4.4` / `1.1.1.1` / `1.0.0.1` / `9.9.9.9`（443）走 `DNS出口`。
+  - `rules` 顶部对 `223.5.5.5` / `223.6.6.6` / `1.12.12.12` / `120.53.53.53`（443）放行直连、对 `8.8.8.8` / `8.8.4.4` / `1.1.1.1` / `1.0.0.1` / `9.9.9.9`（443）走 `DNS出口`。
 - **Steam / 游戏下载与国内优先直连**：
   - `GEOSITE,cn,DIRECT` 置于应用分流前，优先直连国内服务；`GEOIP,CN,DIRECT` 置于 `MATCH,漏网之鱼` 前作为 IP 兜底。
   - `rp-SteamCDN`（来自 `Aethersailor/Custom_OpenClash_Rules` 的 `Steam_CDN.list`）优先于 `GEOSITE,steam,Steam` 命中，配合 `GEOSITE,category-game-platforms-download,DIRECT` 与 `GEOSITE,category-public-tracker,DIRECT` 避免下载流量走代理。
@@ -57,7 +57,7 @@ https://raw.githubusercontent.com/CakewthinSUm/openclash_custome_rule/main/OpenC
 | 策略组数量 | 36 组 | 35 组 | 去除 `Tailscale访问`，其余 35 组名称、筛选正则与成员模板完全一致 |
 | Smart 参数 | `type: smart`（Stash 5.1+） | `type: smart` + `uselightgbm: true` + `collectdata: false` + `strategy: sticky-sessions` | 适配 OpenClash Smart 内核完整字段 |
 | DNS 跟随规则 | `dns.follow-rule: true` | `dns.respect-rules: true` + `enable: true` + `listen: 0.0.0.0:7874` | 使用 Mihomo 等价字段并保留 OpenClash 7874 监听端口 |
-| 加密 DNS 上游 | 国内 `223.5.5.5` / `1.12.12.12` DoH+DoT；海外 `8.8.8.8` + fallback `1.1.1.1` | 国内 `223.5.5.5` / `223.6.6.6` / `1.12.12.12` / `120.53.53.53` DoH + `223.5.5.5:853` DoT；海外 `8.8.8.8` / `8.8.4.4` + fallback `1.1.1.1` / `1.0.0.1` / `9.9.9.9` | OpenWrt 无移动端内存限制，保留 ECS/无 ECS 隔离的同时增加多厂商冗余 |
+| 加密 DNS 上游 | 国内 `223.5.5.5` / `1.12.12.12` DoH+DoT；海外 `8.8.8.8` + fallback `1.1.1.1` | 国内 `223.5.5.5` / `223.6.6.6` / `1.12.12.12` / `120.53.53.53` DoH；海外 `8.8.8.8` / `8.8.4.4` + fallback `1.1.1.1` / `1.0.0.1` / `9.9.9.9` | OpenWrt 无移动端内存限制，保留 ECS/无 ECS 隔离的同时增加多厂商冗余 |
 | 局域网 / 私网规则 | `GEOIP,LAN,DIRECT,no-resolve` | `geodata-mode: true` + `GEOSITE,private,DIRECT` + `GEOIP,private,DIRECT,no-resolve` | 适配 Mihomo `geoip.dat` / `geosite.dat` 的标准标签 `private` |
 | Apple 规则集 | `rp-Apple` (`Apple.list`) + `GEOSITE,apple` | 仅保留 `GEOSITE,apple,苹果服务` | Mihomo `classical` 规则集不支持 `USER-AGENT` 规则，移除 `Apple.list` 避免加载报错 |
 | STUN 直连开关 | `arguments.stun_rule` 表单参数切换 | 仅启用 `GEOSITE,category-stun,DIRECT`（不含无差别 `DST-PORT,3478`） | 保留已知 STUN 与主机联机域名直连，避免按端口误伤海外语音/TURN |
