@@ -174,6 +174,11 @@ proxy-groups:
     uselightgbm: true
     collectdata: false
     strategy: sticky-sessions
+    url: https://www.gstatic.com/generate_204
+    interval: 30
+    timeout: 3000
+    max-failed-times: 2
+    lazy: true
     include-all: true
     filter: '(?i)🇭🇰|Hong Kong|HongKong|香港|\bHK'
   - name: 台湾节点
@@ -182,6 +187,11 @@ proxy-groups:
     uselightgbm: true
     collectdata: false
     strategy: sticky-sessions
+    url: https://www.gstatic.com/generate_204
+    interval: 30
+    timeout: 3000
+    max-failed-times: 2
+    lazy: true
     include-all: true
     filter: '(?i)🇹🇼|Taiwan|Taipei|台湾|\bTW'
   - name: 新加坡节点
@@ -190,6 +200,11 @@ proxy-groups:
     uselightgbm: true
     collectdata: false
     strategy: sticky-sessions
+    url: https://www.gstatic.com/generate_204
+    interval: 30
+    timeout: 3000
+    max-failed-times: 2
+    lazy: true
     include-all: true
     filter: '(?i)🇸🇬|Singapore|新加坡|\bSG'
   - name: 日本节点
@@ -198,6 +213,11 @@ proxy-groups:
     uselightgbm: true
     collectdata: false
     strategy: sticky-sessions
+    url: https://www.gstatic.com/generate_204
+    interval: 30
+    timeout: 3000
+    max-failed-times: 2
+    lazy: true
     include-all: true
     filter: '(?i)🇯🇵|Japan|日本|\bJP'
   - name: 美国节点
@@ -206,6 +226,11 @@ proxy-groups:
     uselightgbm: true
     collectdata: false
     strategy: sticky-sessions
+    url: https://www.gstatic.com/generate_204
+    interval: 30
+    timeout: 3000
+    max-failed-times: 2
+    lazy: true
     include-all: true
     filter: '(?i)🇺🇸|United States|美国|\bUS'
   - name: 韩国节点
@@ -214,6 +239,11 @@ proxy-groups:
     uselightgbm: true
     collectdata: false
     strategy: sticky-sessions
+    url: https://www.gstatic.com/generate_204
+    interval: 30
+    timeout: 3000
+    max-failed-times: 2
+    lazy: true
     include-all: true
     filter: '(?i)🇰🇷|Korea|韩国|\bKR'
   # 收录未被地区组匹配的节点，并排除机场信息节点
@@ -223,6 +253,11 @@ proxy-groups:
     uselightgbm: true
     collectdata: false
     strategy: sticky-sessions
+    url: https://www.gstatic.com/generate_204
+    interval: 30
+    timeout: 3000
+    max-failed-times: 2
+    lazy: true
     include-all: true
     exclude-filter: '(?i)🇭🇰|Hong Kong|HongKong|香港|\bHK|🇹🇼|Taiwan|Taipei|台湾|\bTW|🇸🇬|Singapore|新加坡|\bSG|🇯🇵|Japan|日本|\bJP|🇺🇸|United States|美国|\bUS|🇰🇷|Korea|韩国|\bKR|剩余|流量|到期|过期|套餐|重置|官网|客服|订阅|Traffic|Expire'
   - name: 自动选择
@@ -231,6 +266,11 @@ proxy-groups:
     uselightgbm: true
     collectdata: false
     strategy: sticky-sessions
+    url: https://www.gstatic.com/generate_204
+    interval: 30
+    timeout: 3000
+    max-failed-times: 2
+    lazy: true
     include-all: true
     exclude-filter: '(?i)剩余|流量|到期|过期|套餐|重置|官网|客服|订阅|Traffic|Expire'
   - name: 手动选择
