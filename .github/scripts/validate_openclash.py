@@ -191,8 +191,16 @@ def check_structure(config: dict) -> list[str]:
         group_type = group.get("type")
         if group_type not in GROUP_TYPES:
             errors.append(f"proxy group {name!r} has unsupported type: {group_type!r}")
-        if group_type == "smart" and group.get("include-all") is not True:
-            errors.append(f"smart proxy group {name!r} must set include-all: true")
+        if group_type == "smart":
+            if group.get("include-all") is not True:
+                errors.append(f"smart proxy group {name!r} must set include-all: true")
+            for int_field in ("interval", "timeout", "max-failed-times"):
+                if int_field in group:
+                    value = group[int_field]
+                    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                        errors.append(f"smart proxy group {name!r} has invalid {int_field}: {value!r}")
+            if "lazy" in group and not isinstance(group["lazy"], bool):
+                errors.append(f"smart proxy group {name!r} has non-boolean lazy: {group['lazy']!r}")
         members = group.get("proxies") or []
         if not isinstance(members, list):
             errors.append(f"proxy group {name!r} has a non-list proxies field")

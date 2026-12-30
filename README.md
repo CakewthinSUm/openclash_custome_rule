@@ -22,7 +22,7 @@ https://raw.githubusercontent.com/CakewthinSUm/openclash_custome_rule/main/OpenC
 ## 功能概览
 
 - **35 个策略组**：完整保留原 Stash 方案除 `Tailscale访问` 外的全部 35 个策略组：
-  - **Smart 智能选路（8 组）**：`香港节点`、`台湾节点`、`新加坡节点`、`日本节点`、`美国节点`、`韩国节点`、`其他地区`、`自动选择`，均采用 `type: smart`、`uselightgbm: true`、`strategy: sticky-sessions` 与 `include-all: true` 自动纳入订阅节点并过滤机场信息节点。
+  - **Smart 智能选路（8 组）**：`香港节点`、`台湾节点`、`新加坡节点`、`日本节点`、`美国节点`、`韩国节点`、`其他地区`、`自动选择`，均采用 `type: smart`、`uselightgbm: true`、`strategy: sticky-sessions` 与 `include-all: true` 自动纳入订阅节点并过滤机场信息节点；并配置了快速故障切换参数（`interval: 30`、`timeout: 3000`、`max-failed-times: 2`、`lazy: true`），在节点异常时更快触发重测与切换，同时避免未使用的策略组在后台消耗资源。
   - **基础/出口控制（3 组）**：`手动选择`、`DNS出口`（仅含机场节点组，结构上不含 `DIRECT` 与 `手动选择`，避免海外 DNS 直连泄漏）、`漏网之鱼`。
   - **应用与服务分流（24 组）**：19 个共用 `&common` 锚点的标准应用组（`即时通讯`、`社交媒体`、`GitHub`、`TikTok`、`AppleTV+`、`YouTube`、`Netflix`、`DisneyPlus`、`HBO`、`PrimeVideo`、`Emby`、`Spotify`、`国外媒体`、`国外电商`、`PayPal`、`谷歌服务`、`游戏平台`、`Steam`、`测速工具`）+ 5 个特殊默认组（`AI服务` 默认新加坡、`Bahamut` 默认台湾、`苹果服务` 与 `微软服务` 默认 `DIRECT`、`苹果推送` 默认 `自动选择`）。
 - **分域加密 DNS**：
